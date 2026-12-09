@@ -74,3 +74,314 @@ body { font-family: var(--font-body); }
 
 /* ── Font display ── */
 .font-display { font-family: var(--font-display); }
+
+/* ============================================================
+   LEAFLET MIGRATION — append this block to app/globals.css
+   ============================================================ */
+
+/* ── Leaflet core CSS ─────────────────────────────────────── */
+/* Import in layout.tsx or this file:
+   import "leaflet/dist/leaflet.css";
+   import "leaflet.markercluster/dist/MarkerCluster.css";
+   import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+*/
+
+/* ── Map container base ───────────────────────────────────── */
+.leaflet-container {
+  font-family: var(--font-body);
+  background: #0f0f1a;
+}
+
+/* Attribution link colour */
+.leaflet-control-attribution a {
+  color: #6b7280 !important;
+}
+.leaflet-control-attribution {
+  background: rgba(10, 10, 20, 0.75) !important;
+  color: #4b5563 !important;
+  font-size: 10px !important;
+  backdrop-filter: blur(4px);
+}
+
+/* Zoom control */
+.leaflet-control-zoom a {
+  background: rgba(15, 15, 30, 0.9) !important;
+  color: #e2e8f0 !important;
+  border-color: #374151 !important;
+  backdrop-filter: blur(4px);
+}
+.leaflet-control-zoom a:hover {
+  background: rgba(229, 29, 42, 0.15) !important;
+  color: #fff !important;
+}
+
+/* ── Blood bank teardrop marker ───────────────────────────── */
+.bb-marker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bb-marker__pin {
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--marker-color, #ef4444);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.45),
+    0 0 0 2px rgba(255, 255, 255, 0.12);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bb-marker:hover .bb-marker__pin {
+  transform: rotate(-45deg) scale(1.12);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.55),
+    0 0 0 3px rgba(255, 255, 255, 0.18);
+}
+
+.bb-marker__inner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.97);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(45deg);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.bb-marker__tail {
+  width: 4px;
+  height: 8px;
+  background: var(--marker-color, #ef4444);
+  border-radius: 0 0 4px 4px;
+  margin-top: -2px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ── Marker cluster ───────────────────────────────────────── */
+.bb-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: #fff;
+  border: 2.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(135deg, #991b1b 0%, #e51d2a 100%);
+  width: 40px;
+  height: 40px;
+  font-size: 13px;
+}
+
+.bb-cluster--md {
+  width: 48px;
+  height: 48px;
+  font-size: 14px;
+  background: linear-gradient(135deg, #b91c1c 0%, #f83b47 100%);
+}
+
+.bb-cluster--lg {
+  width: 56px;
+  height: 56px;
+  font-size: 15px;
+  background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%);
+  border-width: 3px;
+}
+
+/* ── User location pulse marker ───────────────────────────── */
+.user-location-marker {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-location-marker__dot {
+  position: relative;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #3b82f6;
+  border: 2.5px solid #fff;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+}
+
+.user-location-marker__pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #3b82f6;
+  animation: user-pulse 2.4s ease-out infinite;
+  opacity: 0;
+}
+
+@keyframes user-pulse {
+  0%   { transform: scale(0.4); opacity: 0.8; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* ── Location picker draggable marker ─────────────────────── */
+.location-picker-marker {
+  position: relative;
+  width: 40px;
+  height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.location-picker-marker__dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: linear-gradient(135deg, #a0141e, #e51d2a);
+  border: 2.5px solid #fff;
+  box-shadow:
+    0 4px 14px rgba(229, 29, 42, 0.45),
+    0 0 0 2px rgba(229, 29, 42, 0.2);
+  cursor: grab;
+}
+
+.location-picker-marker__dot:active {
+  cursor: grabbing;
+}
+
+.location-picker-marker__ring {
+  width: 4px;
+  height: 8px;
+  background: #e51d2a;
+  border-radius: 0 0 4px 4px;
+  margin-top: -2px;
+  opacity: 0.7;
+}
+
+/* ── GeoSearchBar dropdown scrollbar ─────────────────────── */
+.geo-search-dropdown::-webkit-scrollbar {
+  width: 4px;
+}
+.geo-search-dropdown::-webkit-scrollbar-thumb {
+  background: #e51d2a;
+  border-radius: 2px;
+}
+.geo-search-dropdown::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ── GeoSearchBar z-index hierarchy ──────────────────────── */
+/*
+ * The dropdown is rendered via a React portal into document.body
+ * (position: absolute, top/left set from getBoundingClientRect).
+ * These rules ensure Leaflet panes, tiles, and controls never
+ * create a stacking context that hides the portal overlay.
+ *
+ * Leaflet default z-indexes (from leaflet/dist/leaflet.css):
+ *   .leaflet-map-pane          z-index: 400
+ *   .leaflet-tile-pane         z-index: 200
+ *   .leaflet-overlay-pane      z-index: 400
+ *   .leaflet-shadow-pane       z-index: 500
+ *   .leaflet-marker-pane       z-index: 600
+ *   .leaflet-tooltip-pane      z-index: 650
+ *   .leaflet-popup-pane        z-index: 700
+ *   .leaflet-control            z-index: 800
+ *
+ * We cap the entire map stacking context below 1000 so our
+ * portal (z-index: 99999) always wins.
+ */
+.leaflet-pane,
+.leaflet-tile-pane,
+.leaflet-shadow-pane,
+.leaflet-overlay-pane,
+.leaflet-marker-pane,
+.leaflet-tooltip-pane,
+.leaflet-popup-pane {
+  z-index: auto !important;
+}
+
+/* Keep zoom/attribution controls visible but below the portal */
+.leaflet-control-container .leaflet-control {
+  z-index: 800 !important;
+}
+
+/* Ensure the portal dropdown always wins over everything in the map */
+body > .geo-search-dropdown,
+body ul.geo-search-dropdown {
+  z-index: 99999 !important;
+}
+
+/* ── MarkerCluster override (replaces default blue circles) ─ */
+/* These target the plugin's default icons — we hide them since
+   we provide our own iconCreateFunction */
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+  display: none !important;
+}
+
+/* ── Popup styling ─────────────────────────────────────────── */
+.leaflet-popup-content-wrapper {
+  background: rgba(10, 10, 20, 0.95) !important;
+  border: 1px solid #374151 !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6) !important;
+  color: #e2e8f0 !important;
+}
+.leaflet-popup-tip {
+  background: rgba(10, 10, 20, 0.95) !important;
+}
+.leaflet-popup-close-button {
+  color: #6b7280 !important;
+}
+.leaflet-popup-close-button:hover {
+  color: #fff !important;
+}
+
+/* ── Mobile bottom sheet (< md) ───────────────────────────── */
+@media (max-width: 767px) {
+  /* Info panel becomes a full-width bottom sheet */
+  .leaflet-bottom-sheet {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-height: 55dvh;
+    overflow-y: auto;
+    border-radius: 20px 20px 0 0;
+    z-index: 500;
+  }
+}
+
+/* ── Animate-in utility (if not already in project) ──────── */
+@keyframes slide-in-from-bottom {
+  from { transform: translateY(16px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+.animate-in {
+  animation-fill-mode: both;
+}
+.slide-in-from-bottom-2 {
+  animation-name: slide-in-from-bottom;
+}
+.duration-200 {
+  animation-duration: 200ms;
+}

@@ -30,6 +30,7 @@ const typeDot: Record<string, string> = {
   success: "bg-emerald-500",
   warning: "bg-amber-500",
   email:   "bg-blue-500",
+  message: "bg-violet-500",
   info:    "bg-crimson-500",
 };
 
@@ -240,7 +241,18 @@ export default function Navbar() {
                             notifications.map(n => (
                               <div
                                 key={n.id}
-                                onClick={() => { if (!n.read) markRead(n.id); }}
+                                onClick={() => {
+                                  if (!isAdmin && n.type === "message" && n.relatedConversationId) {
+                                    setNotifOpen(false);
+                                    if (pathname === "/contact") {
+                                      window.dispatchEvent(new CustomEvent("lifeline:open-conversation", { detail: n.relatedConversationId }));
+                                    } else {
+                                      router.push(`/contact?conversationId=${encodeURIComponent(n.relatedConversationId)}`);
+                                    }
+                                    return;
+                                  }
+                                  if (!n.read) markRead(n.id);
+                                }}
                                 className={`group flex items-start gap-3 px-4 py-3 border-b border-obsidian-50 dark:border-obsidian-800 cursor-pointer transition-colors hover:bg-obsidian-50 dark:hover:bg-obsidian-800/60 ${
                                   !n.read ? "bg-crimson-50/50 dark:bg-crimson-950/20" : ""
                                 }`}>

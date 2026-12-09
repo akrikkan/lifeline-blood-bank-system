@@ -11,12 +11,14 @@ function tok() {
 
 export interface AppNotification {
   id: string;
-  userId: string | { _id: string; fullName: string; email: string; avatar: string };
+  userId: string | null | { _id: string; fullName: string; email: string; avatar: string };
   subject: string;   // ← matches your schema (not "title")
   message: string;
-  type: "info" | "success" | "warning" | "email";
+  type: "info" | "success" | "warning" | "email" | "message";
   read: boolean;
   createdAt: string;
+  relatedConversationId?: string | null;
+  relatedMessageId?: string | null;
 }
 
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -67,11 +69,18 @@ export function useNotifications() {
 
   // Fetch on mount + poll every 20 seconds
   useEffect(() => {
-    fetchNotifications();
+    const initialTimer = setTimeout(() => { void fetchNotifications(); }, 0);
     intervalRef.current = setInterval(fetchNotifications, 20_000);
     return () => {
+      clearTimeout(initialTimer);
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
+  }, [fetchNotifications]);
+
+  useEffect(() => {
+    const handleNotificationRefresh = () => { void fetchNotifications(); };
+    window.addEventListener("lifeline:notifications-refresh", handleNotificationRefresh);
+    return () => window.removeEventListener("lifeline:notifications-refresh", handleNotificationRefresh);
   }, [fetchNotifications]);
 
   // Mark one notification as read

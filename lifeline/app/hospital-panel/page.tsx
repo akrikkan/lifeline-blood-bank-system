@@ -7,18 +7,19 @@ import PageWrapper from "@/components/PageWrapper";
 import PremiumCard from "@/components/PremiumCard";
 import { useAuth } from "@/components/AuthContext";
 import { useDB } from "@/components/useDB";
+import AdminMessageInbox from "@/components/AdminMessageInbox";
 
 const stagger = { animate: { transition: { staggerChildren: 0.08 } } };
-const fadeUp = { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } };
+const fadeUp = { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const } } };
 const barColor = { high: "bg-emerald-500", medium: "bg-amber-500", low: "bg-red-500" };
 
 export default function HospitalPanel() {
-  const { user, isAdmin, users, messages, notifications, markMessageRead, markNotificationRead } = useAuth();
+  const { user, isAdmin, users, unreadMessages } = useAuth();
   const { banks, camps, stock, feedbacks, exportToCSV, exportToPDF } = useDB();
   const [activeTab, setActiveTab] = useState<"overview" | "inventory" | "alerts" | "users" | "messages">("overview");
 
   const lowStock = stock.filter(s => s.status === "low");
-  const unreadMsg = messages.filter(m => !m.read).length;
+  const unreadMsg = unreadMessages;
   const totalUsers = users.filter(u => u.role === "user").length;
 
   const features = [
@@ -225,29 +226,8 @@ export default function HospitalPanel() {
 
           {/* Messages (Admin only) */}
           {activeTab === "messages" && isAdmin && (
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="bg-white dark:bg-obsidian-900 border border-obsidian-100 dark:border-obsidian-800 rounded-2xl p-6">
-              <h2 className="text-lg font-bold text-obsidian-900 dark:text-white mb-6" style={{ fontFamily: "Syne,sans-serif" }}>User Messages</h2>
-              {messages.length === 0 ? (
-                <div className="text-center py-12 text-obsidian-400"><p className="text-sm">No messages yet.</p></div>
-              ) : (
-                <div className="space-y-3">
-                  {messages.slice().reverse().map(msg => (
-                    <div key={msg.id} onClick={() => markMessageRead(msg.id)} className={`p-4 rounded-xl border cursor-pointer transition-all ${!msg.read ? "bg-crimson-50/50 dark:bg-crimson-950/20 border-crimson-100 dark:border-crimson-900" : "bg-obsidian-50 dark:bg-obsidian-800/50 border-obsidian-100 dark:border-obsidian-700"}`}>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-crimson-500 to-crimson-700 flex items-center justify-center text-white text-xs font-bold">{msg.fromName.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase()}</div>
-                          <span className="text-sm font-semibold text-obsidian-900 dark:text-white">{msg.fromName}</span>
-                          {!msg.read && <span className="w-2 h-2 bg-crimson-500 rounded-full" />}
-                        </div>
-                        <span className="text-xs text-obsidian-400">{new Date(msg.createdAt).toLocaleDateString()}</span>
-                      </div>
-                      <p className="text-sm font-medium text-obsidian-800 dark:text-obsidian-200">{msg.subject}</p>
-                      <p className="text-xs text-obsidian-400 mt-0.5 truncate">{msg.body}</p>
-                      <a href={`mailto:${msg.fromEmail}?subject=Re: ${msg.subject}`} onClick={e => e.stopPropagation()} className="inline-flex items-center gap-1 mt-2 text-xs text-crimson-600 dark:text-crimson-400 font-medium hover:underline">Reply via email →</a>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+              <AdminMessageInbox />
             </motion.div>
           )}
         </div>

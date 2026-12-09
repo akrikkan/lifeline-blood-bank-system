@@ -13,16 +13,38 @@
 const Notification = require("../models/Notification");
 const User         = require("../models/User");
 
-async function notifyUser(userId, subject, message, type = "info") {
-  try {
-    await Notification.create({
+async function notifyUser(userId, subject, message, type = "info", related = {}) {
+  const notification = {
+    recipientRole: "user",
+    userId,
+    subject,
+    message,
+    type,
+    read: false,
+    relatedConversationId: related.relatedConversationId || null,
+    relatedMessageId: related.relatedMessageId || null,
+  };
+
+  if (notification.relatedMessageId) {
+    const filter = {
       recipientRole: "user",
       userId,
-      subject,
-      message,
-      type,
-      read: false,
-    });
+      relatedMessageId: notification.relatedMessageId,
+    };
+    try {
+      return await Notification.findOneAndUpdate(
+        filter,
+        { $setOnInsert: notification },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+    } catch (err) {
+      if (err.code === 11000) return Notification.findOne(filter);
+      throw err;
+    }
+  }
+
+  try {
+    return await Notification.create(notification);
   } catch (err) {
     console.error("notifyUser error:", err.message);
   }

@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
 
-const API       = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+const API       = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api").replace(/\/+$/, "");
 const TOKEN_KEY = "ll_token";
 
 function tok(): string {
@@ -10,7 +10,7 @@ function tok(): string {
 }
 
 // ── Normalize MongoDB _id → id on every API response ─────────────────────────
-function normalizeId<T>(data: T): T {
+function normalizeId<T>(data: unknown): T {
   if (Array.isArray(data)) return data.map(normalizeId) as unknown as T;
   if (data !== null && typeof data === "object") {
     const obj = data as Record<string, unknown>;
@@ -26,7 +26,7 @@ function normalizeId<T>(data: T): T {
       }
     }
   }
-  return data;
+  return data as T;
 }
 
 // ── apiFetch with 429 retry + exponential back-off ────────────────────────────
@@ -36,14 +36,25 @@ async function apiFetch<T>(
   _retries = 2,
 ): Promise<T> {
   const token = tok();
-  const res = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers as Record<string, string> ?? {}),
-    },
-  });
+  const url = `${API}${path.startsWith("/") ? path : `/${path}`}`;
+  let res: Response;
+
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers as Record<string, string> ?? {}),
+      },
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Unable to reach the LifeLine API at ${API}. Start the backend with ` +
+      `"cd D:\\LifeLine\\lifeline-backend; npm run dev". ${reason}`
+    );
+  }
 
   if (!res.ok) {
     if (res.status === 429 && _retries > 0) {
@@ -63,7 +74,12 @@ async function apiFetch<T>(
   }
 
   if (res.status === 204) return {} as T;
-  const raw = await res.json();
+  let raw: unknown;
+  try {
+    raw = await res.json();
+  } catch {
+    throw new Error(`LifeLine API returned invalid JSON for ${path} (HTTP ${res.status}).`);
+  }
   return normalizeId<T>(raw);
 }
 

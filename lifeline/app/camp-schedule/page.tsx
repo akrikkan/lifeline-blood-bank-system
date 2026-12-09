@@ -11,7 +11,7 @@ import { useAuth } from "@/components/AuthContext";
 import { useDB, Camp, CampRegistrant } from "@/components/useDB";
 
 const stagger = { animate: { transition: { staggerChildren: 0.07 } } };
-const fadeUp  = { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } } };
+const fadeUp  = { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const } } };
 
 const provinces = ["Northern Province","Central Province","Eastern Province","Western Province","North Central Province","Uva Province","Sabaragamuwa Province","North-Western Province","Southern Province"];
 const districts = ["Colombo","Gampaha","Kalutara","Kandy","Matale","NuwaraEliya","Galle","Hambantota","Matara","Jaffna","Mannar","Ampara","Batticaloa","Trincomalee","Badulla","Monaragala","Kurunegala","Anuradhapura","Polonnaruwa","Puttalam","Mullaitivu","Vavuniya","Ratnapura","Kegalle"];

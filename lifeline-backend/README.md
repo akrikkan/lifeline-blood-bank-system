@@ -255,19 +255,50 @@ The token is returned on login/register.
 
 ### Messages — `/api/messages`
 
-| Method | Endpoint       | Access  | Description            |
-|--------|----------------|---------|------------------------|
-| POST   | `/`            | User    | Send message to admin  |
-| GET    | `/`            | Admin   | View inbox             |
-| PUT    | `/:id/read`    | Admin   | Mark as read           |
-| DELETE | `/:id`         | Admin   | Delete message         |
+| Method | Endpoint                         | Access               | Description |
+|--------|----------------------------------|----------------------|-------------|
+| POST   | `/`                              | User                 | Create a conversation; legacy response shape |
+| POST   | `/conversations`                 | User                 | Create a conversation and return `{ conversation, message }` |
+| GET    | `/`                              | Admin                | Legacy message inbox |
+| GET    | `/conversations`                 | User / Admin         | User's own conversations or all conversations for admins |
+| GET    | `/conversations/unread-count`    | User / Admin         | Count received unread messages |
+| GET    | `/unread-count`                  | User / Admin         | Alias for unread message count |
+| GET    | `/conversations/:id`             | Owner / Admin        | Get conversation details |
+| GET    | `/conversations/:id/messages`    | Owner / Admin        | Get chronological message history |
+| POST   | `/conversations/:id/messages`    | Owner / Admin        | Send a message or admin reply |
+| PATCH  | `/conversations/:id/status`      | Admin                | Set status to `open` or `closed` |
+| PUT    | `/conversations/:id/read`        | Owner / Admin        | Mark received messages and linked notifications read |
+| PATCH  | `/conversations/:id/read`        | Owner / Admin        | Read-status compatibility alias |
+| PUT    | `/:id/read`                      | Admin                | Legacy single-message read endpoint |
+| PATCH  | `/:id/read`                      | Admin                | Read-status compatibility alias |
+| DELETE | `/:id`                           | Admin                | Legacy message delete endpoint |
 
-**Send body:**
+New messages require a non-empty `body` of at most 5,000 characters. Initial conversations require a non-empty `subject` of at most 200 characters. Send an `Idempotency-Key` header (1–128 safe characters) when retrying a create or send request; replaying the same key and payload returns the existing message instead of creating another message or notification. The legacy payload remains supported:
+
 ```json
 {
   "subject": "Question about camp registration",
   "body": "I tried to register for the Kandy camp but got an error..."
 }
+```
+
+For conversation creation, `POST /conversations` returns:
+
+```json
+{
+  "conversation": { "id": "...", "userId": "...", "subject": "...", "status": "open" },
+  "message": { "id": "...", "conversationId": "...", "body": "...", "read": false }
+}
+```
+
+Closing a conversation preserves its history. A new message from either side reopens it. User access is restricted to conversations owned by the authenticated user; admins can access all conversations.
+
+The legacy-message migration is separate and is **not run automatically**. It defaults to a read-only dry run; `--execute` is required to write:
+
+```bash
+node src/utils/migrateMessages.js
+node src/utils/migrateMessages.js --dry-run
+node src/utils/migrateMessages.js --execute
 ```
 
 ---

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +18,14 @@ function validatePassword(pwd: string) {
 }
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-obsidian-50 dark:bg-obsidian-950" />}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const { login, signup } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -99,11 +107,7 @@ export default function LoginPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-8 p-4 bg-amber-900/30 border border-amber-700/40 rounded-xl text-left">
-              <p className="text-xs text-amber-300 font-semibold mb-1">Admin Login</p>
-              <p className="text-xs text-amber-400/80">Email: admin@lifeline.lk</p>
-              <p className="text-xs text-amber-400/80">Password: Admin@2025</p>
-            </div>
+
           </div>
         </div>
 

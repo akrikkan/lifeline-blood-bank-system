@@ -1,20 +1,21 @@
 "use client";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Shield, Users, Droplets, Calendar, MessageSquare, Star, Bell,
-  Download, Send, AlertCircle, CheckCircle, Mail, Reply, Trash2,
+  Download, Send, AlertCircle, CheckCircle, Reply, Trash2,
 } from "lucide-react";
 import PageWrapper from "@/components/PageWrapper";
 import { useAuth } from "@/components/AuthContext";
 import { useDB } from "@/components/useDB";
+import AdminMessageInbox from "@/components/AdminMessageInbox";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 const stagger = { animate: { transition: { staggerChildren: 0.06 } } };
 const fadeUp  = {
   initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const } },
 };
 
 // ─── FeedbackAdminCard ────────────────────────────────────────────────────────
@@ -163,7 +164,7 @@ function FeedbackAdminCard({ fb }: { fb: any }) {
 
 // ─── AdminPage ────────────────────────────────────────────────────────────────
 export default function AdminPage() {
-  const { isAdmin, users, messages, sendNotificationToAll, markMessageRead } = useAuth();
+  const { isAdmin, users, conversations, unreadMessages, sendNotificationToAll } = useAuth();
   const { banks, camps, stock, feedbacks, exportToCSV, exportToPDF } = useDB();
   const router = useRouter();
 
@@ -171,7 +172,6 @@ export default function AdminPage() {
   const [broadcastSubject, setBroadcastSubject] = useState("");
   const [broadcastMsg,     setBroadcastMsg]     = useState("");
   const [broadcastSent,    setBroadcastSent]    = useState(false);
-  const [viewMsg,          setViewMsg]          = useState<string | null>(null);
 
   if (!isAdmin) {
     router.push("/hospital-panel");
@@ -179,7 +179,7 @@ export default function AdminPage() {
   }
 
   const realUsers  = users.filter(u => u.role === "user");
-  const unreadMsg  = messages.filter(m => !m.read).length;
+  const unreadMsg  = unreadMessages;
   const lowStock   = stock.filter(s => s.status === "low");
   const avgRating  = feedbacks.length
     ? (feedbacks.reduce((sum, f) => sum + f.rating, 0) / feedbacks.length).toFixed(1)
@@ -195,8 +195,6 @@ export default function AdminPage() {
       setBroadcastMsg("");
     }, 3000);
   }
-
-  const selectedMsg = messages.find(m => m.id === viewMsg);
 
   const inputCls =
     "w-full px-4 py-3 rounded-xl border border-obsidian-200 dark:border-obsidian-700 bg-white dark:bg-obsidian-900 text-obsidian-900 dark:text-obsidian-100 text-sm focus:outline-none focus:ring-2 focus:ring-crimson-500 transition-all";
@@ -234,7 +232,7 @@ export default function AdminPage() {
               { label: "Total Users", val: realUsers.length, icon: Users, color: "text-blue-500", bg: "bg-blue-100 dark:bg-blue-950/60" },
               { label: "Blood Banks", val: banks.length, icon: Droplets, color: "text-crimson-500", bg: "bg-crimson-100 dark:bg-crimson-950/60" },
               { label: "Camps", val: camps.length, icon: Calendar, color: "text-amber-500", bg: "bg-amber-100 dark:bg-amber-950/60" },
-              { label: "Messages", val: messages.length, icon: MessageSquare, color: "text-purple-500", bg: "bg-purple-100 dark:bg-purple-950/60", badge: unreadMsg },
+              { label: "Conversations", val: conversations.length, icon: MessageSquare, color: "text-purple-500", bg: "bg-purple-100 dark:bg-purple-950/60", badge: unreadMsg },
               { label: "Avg Rating", val: avgRating, icon: Star, color: "text-emerald-500", bg: "bg-emerald-100 dark:bg-emerald-950/60" },
             ].map((s) => (
               <motion.div key={s.label} variants={fadeUp} className="bg-white dark:bg-obsidian-900 border border-obsidian-100 dark:border-obsidian-800 rounded-2xl p-4 relative">
@@ -407,49 +405,8 @@ export default function AdminPage() {
 
           {/* ════════════ MESSAGES ════════════ */}
           {tab === "messages" && (
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-              className="bg-white dark:bg-obsidian-900 border border-obsidian-100 dark:border-obsidian-800 rounded-2xl p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-bold text-obsidian-900 dark:text-white" style={{ fontFamily: "Syne,sans-serif" }}>
-                  User Messages ({messages.length})
-                </h2>
-                {unreadMsg > 0 && (
-                  <span className="text-xs bg-crimson-600 text-white px-2.5 py-1 rounded-full font-semibold">{unreadMsg} unread</span>
-                )}
-              </div>
-              {messages.length === 0 ? (
-                <div className="text-center py-12 text-obsidian-400">
-                  <MessageSquare className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                  <p className="text-sm">No messages yet.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {messages.slice().reverse().map(msg => (
-                    <motion.div key={msg.id} whileHover={{ scale: 1.005 }}
-                      onClick={() => { setViewMsg(msg.id); markMessageRead(msg.id); }}
-                      className={`p-4 rounded-xl border cursor-pointer transition-all ${!msg.read ? "bg-crimson-50/40 dark:bg-crimson-950/15 border-crimson-100 dark:border-crimson-900" : "bg-obsidian-50 dark:bg-obsidian-800/40 border-obsidian-100 dark:border-obsidian-700"}`}>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-crimson-500 to-crimson-700 flex items-center justify-center text-white text-xs font-bold">
-                            {msg.fromName.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
-                          </div>
-                          <span className="text-sm font-semibold text-obsidian-900 dark:text-white">{msg.fromName}</span>
-                          {!msg.read && <span className="w-2 h-2 bg-crimson-500 rounded-full" />}
-                          <span className="text-xs text-obsidian-400">{msg.fromEmail}</span>
-                        </div>
-                        <span className="text-xs text-obsidian-400">{new Date(msg.createdAt).toLocaleDateString()}</span>
-                      </div>
-                      <p className="text-sm font-medium text-obsidian-800 dark:text-obsidian-200">{msg.subject}</p>
-                      <p className="text-xs text-obsidian-400 mt-0.5 truncate">{msg.body}</p>
-                      <a href={`mailto:${msg.fromEmail}?subject=Re: ${encodeURIComponent(msg.subject)}`}
-                        onClick={e => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 mt-2 text-xs text-crimson-600 dark:text-crimson-400 font-medium hover:underline">
-                        <Mail className="w-3 h-3" /> Reply via email
-                      </a>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+              <AdminMessageInbox />
             </motion.div>
           )}
 
@@ -539,45 +496,6 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* ── Message detail modal ── */}
-      <AnimatePresence>
-        {viewMsg && selectedMsg && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setViewMsg(null)} />
-            <motion.div initial={{ opacity: 0, scale: 0.92, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.92, y: 20 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="relative bg-white dark:bg-obsidian-900 border border-obsidian-100 dark:border-obsidian-700 rounded-2xl shadow-2xl max-w-lg w-full z-10 p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-crimson-500 to-crimson-700 flex items-center justify-center text-white font-bold">
-                  {selectedMsg.fromName.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()}
-                </div>
-                <div>
-                  <p className="font-semibold text-obsidian-900 dark:text-white">{selectedMsg.fromName}</p>
-                  <p className="text-xs text-obsidian-500">{selectedMsg.fromEmail}</p>
-                </div>
-                <span className="ml-auto text-xs text-obsidian-400">{new Date(selectedMsg.createdAt).toLocaleString()}</span>
-              </div>
-              <h3 className="text-lg font-bold text-obsidian-900 dark:text-white mb-3" style={{ fontFamily: "Syne,sans-serif" }}>
-                {selectedMsg.subject}
-              </h3>
-              <div className="bg-obsidian-50 dark:bg-obsidian-800 rounded-xl p-4 mb-5">
-                <p className="text-sm text-obsidian-700 dark:text-obsidian-300 leading-relaxed whitespace-pre-wrap">{selectedMsg.body}</p>
-              </div>
-              <div className="flex gap-3">
-                <a href={`mailto:${selectedMsg.fromEmail}?subject=Re: ${encodeURIComponent(selectedMsg.subject)}`}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-crimson-600 hover:bg-crimson-700 text-white font-semibold rounded-xl text-sm transition-colors">
-                  <Mail className="w-4 h-4" /> Reply via Email
-                </a>
-                <button onClick={() => setViewMsg(null)}
-                  className="px-5 py-2.5 bg-obsidian-100 dark:bg-obsidian-800 text-obsidian-700 dark:text-obsidian-300 rounded-xl text-sm font-medium hover:bg-obsidian-200 dark:hover:bg-obsidian-700 transition-colors">
-                  Close
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </PageWrapper>
   );
 }

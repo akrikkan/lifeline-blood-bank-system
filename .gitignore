@@ -1,0 +1,50 @@
+
+# Dependencies
+**/node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Next.js
+**/.next/
+**/out/
+
+# Build outputs
+**/dist/
+**/build/
+**/coverage/
+
+# Logs
+**/logs/
+*.log
+npm-debug.log*
+
+# Backups and temporary archives
+/backups/
+/**/*.zip
+*.tmp
+*.temp
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+/lifeline/New folder/
+/lifeline-backend/reset-password.js
+
+# Local LocationPicker development reports and backup code
+/lifeline/FIX_SUMMARY.md
+/lifeline/IMPLEMENTATION_SUMMARY.md
+/lifeline/LOCATION_PICKER_COMPLETE_REPORT.md
+/lifeline/LOCATION_PICKER_CORRECTED_CODE.tsx
+/lifeline/LOCATION_PICKER_FIX.md
+/lifeline/LOCATION_PICKER_VISUAL_SUMMARY.md

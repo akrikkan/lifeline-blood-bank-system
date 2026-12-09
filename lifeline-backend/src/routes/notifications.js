@@ -1,9 +1,32 @@
 const router       = require("express").Router();
 const Notification = require("../models/Notification");
+const Message      = require("../models/Message");
 const User         = require("../models/User");
 const sendEmail    = require("../utils/sendEmail");
 const { notifyAllUsers } = require("../utils/notifyUser");
 const { protect, adminOnly } = require("../middleware/auth");
+
+function receivedMessageFilter(user) {
+  return user.role === "admin"
+    ? { recipientRole: "admin", recipientId: null }
+    : { recipientRole: "user", recipientId: user._id };
+}
+
+async function markRelatedMessagesRead(notifications, user) {
+  const messageIds = notifications
+    .filter(n => n.type === "message" && n.relatedConversationId && n.relatedMessageId)
+    .map(n => n.relatedMessageId);
+  if (!messageIds.length) return;
+
+  await Message.updateMany(
+    {
+      _id: { $in: messageIds },
+      ...receivedMessageFilter(user),
+      read: false,
+    },
+    { $set: { read: true, readAt: new Date() } }
+  );
+}
 
 // ── GET /api/notifications ────────────────────────────────────────────────────
 // Admin → all admin notifications | User → own notifications only
@@ -45,6 +68,8 @@ router.put("/read-all", protect, async (req, res) => {
       ? { recipientRole: "admin", read: false }
       : { recipientRole: "user", userId: req.user._id, read: false };
 
+    const notifications = await Notification.find(filter);
+    await markRelatedMessagesRead(notifications, req.user);
     await Notification.updateMany(filter, { read: true });
     res.json({ message: "All marked read" });
   } catch (err) {
@@ -61,6 +86,7 @@ router.put("/:id/read", protect, async (req, res) => {
 
     const n = await Notification.findOneAndUpdate(filter, { read: true }, { new: true });
     if (!n) return res.status(404).json({ message: "Not found" });
+    await markRelatedMessagesRead([n], req.user);
     res.json(n);
   } catch (err) {
     res.status(500).json({ message: err.message });

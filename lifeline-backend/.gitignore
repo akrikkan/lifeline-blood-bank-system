@@ -1,6 +1,37 @@
+
+# Dependencies
 node_modules/
+
+# Environment variables and secrets
 .env
-logs/*.log
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Build outputs
 dist/
+build/
 coverage/
+.next/
+out/
+
+# Operating system files
 .DS_Store
+Thumbs.db
+
+# Editor settings
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp
+
+# ZIP archives
+/src.zip
